@@ -5,7 +5,7 @@
 
 {% block extra_css %}
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="{% static 'laboratorio/css/dashboard/admin/encomendas.css' %}?v=11">
+<link rel="stylesheet" href="{% static 'laboratorio/css/dashboard/admin/encomendas.css' %}?v=12">
 {% endblock %}
 
 {% block content %}
@@ -17,9 +17,16 @@
     <div class="enc-topbar">
 
         <nav class="enc-tabs">
-            <span class="enc-tab active">
+            <a href="{% url 'encomendas_admin' %}"
+               class="enc-tab {% if separador != 'trabalhos' %}active{% endif %}"
+               {% if separador != 'trabalhos' %}aria-current="page"{% endif %}>
                 ENCOMENDAS ({{ total_encomendas|default:"0" }})
-            </span>
+            </a>
+            <a href="{% url 'encomendas_admin' %}?separador=trabalhos"
+               class="enc-tab {% if separador == 'trabalhos' %}active{% endif %}"
+               {% if separador == 'trabalhos' %}aria-current="page"{% endif %}>
+                MEUS TRABALHOS ({{ total_meus_trabalhos|default:"0" }})
+            </a>
         </nav>
 
         <button type="button"
@@ -37,14 +44,19 @@
           action="{% url 'encomendas_admin' %}"
           class="enc-filtros">
 
+        {% if separador == 'trabalhos' %}
+            <input type="hidden" name="separador" value="trabalhos">
+        {% endif %}
+
         <input
             type="search"
             name="pesquisa"
             class="enc-search"
-            placeholder="Pesquisar por clínica, tipo ou referência..."
+            placeholder="{% if separador == 'trabalhos' %}Pesquisar por trabalho, clínica, paciente ou etapa...{% else %}Pesquisar por clínica, tipo ou referência...{% endif %}"
             autocomplete="off"
             value="{{ pesquisa|default:'' }}">
 
+        {% if separador != 'trabalhos' %}
         <select name="estado" class="enc-estado" aria-label="Filtrar por estado">
             <option value="">Todos os estados</option>
             {% for estado in estados %}
@@ -54,8 +66,85 @@
                 </option>
             {% endfor %}
         </select>
+        {% endif %}
 
     </form>
+
+    {% if separador == 'trabalhos' %}
+
+    <!-- Meus trabalhos: os trabalhos com uma etapa assumida por mim (em curso
+         ou em espera). Quando a etapa é concluída, o trabalho sai daqui. -->
+    <section class="enc-list">
+
+        {% for trabalho in meus_trabalhos %}
+
+            <article class="enc-row">
+
+                <div class="enc-info">
+
+                    <div class="enc-name-line">
+
+                        <span class="enc-ref">{{ trabalho.referencia }}</span>
+
+                        <h2>{{ trabalho.cliente|default:"—" }}</h2>
+
+                        {% if trabalho.estado %}
+                            <span class="enc-status {{ trabalho.classe_estado }}">
+                                {{ trabalho.estado }}
+                            </span>
+                        {% endif %}
+
+                    </div>
+
+                    <p>
+                        {{ trabalho.descricao|default:"—" }}
+                        {% if trabalho.paciente %} · {{ trabalho.paciente }}{% endif %}
+                    </p>
+
+                </div>
+
+                <div class="enc-actions">
+
+                    <div class="enc-resumo">
+
+                        {% if trabalho.etapa %}
+                            <span class="enc-pecas">
+                                {% if trabalho.situacao == 'em_espera' %}Em espera:{% else %}Etapa:{% endif %}
+                                <strong>{{ trabalho.etapa.numero }}. {{ trabalho.etapa.designacao }}</strong>
+                            </span>
+                        {% endif %}
+
+                        <span class="enc-prazo {% if 'Atrasado' in trabalho.prazo %}atrasado{% endif %}">
+                            Prazo: {{ trabalho.prazo }}
+                        </span>
+
+                    </div>
+
+                    <a class="enc-open-btn"
+                       href="{{ trabalho.url }}"
+                       aria-label="Ver {{ trabalho.referencia }}">
+                        &rsaquo;
+                    </a>
+
+                </div>
+
+            </article>
+
+        {% empty %}
+
+            <div class="enc-empty">
+                {% if total_meus_trabalhos == 0 %}
+                    <p>Não tens trabalhos assumidos. Quando assumires uma etapa, o trabalho aparece aqui até a concluíres.</p>
+                {% else %}
+                    <p>Não foram encontrados trabalhos.</p>
+                {% endif %}
+            </div>
+
+        {% endfor %}
+
+    </section>
+
+    {% else %}
 
     <!-- Lista de encomendas -->
     <section class="enc-list">
@@ -122,6 +211,8 @@
         {% endfor %}
 
     </section>
+
+    {% endif %}
 
 </div>
 

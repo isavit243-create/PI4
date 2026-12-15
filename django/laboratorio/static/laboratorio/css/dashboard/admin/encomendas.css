@@ -29,11 +29,22 @@
     display: flex;
     align-items: center;
     padding: 0 29px;
-    color: #C9A84C;
-    border-bottom: 2px solid #C9A84C;
+    color: #6B5D52;
+    border-bottom: 2px solid transparent;
     font-size: 0.85rem;
     font-weight: 500;
     letter-spacing: 0.1em;
+    text-decoration: none;
+    transition: color 0.2s, border-color 0.2s;
+}
+
+.enc-tab:hover {
+    color: #C9A84C;
+}
+
+.enc-tab.active {
+    color: #C9A84C;
+    border-bottom-color: #C9A84C;
 }
 
 .enc-create-btn {
@@ -238,6 +249,10 @@
 .enc-prazo {
     color: #8C8175;
     font-size: 0.82rem;
+}
+
+.enc-prazo.atrasado {
+    color: #B5483B;
 }
 
 .enc-open-btn {

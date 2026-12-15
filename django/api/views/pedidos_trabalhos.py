@@ -56,7 +56,11 @@ def _situacao_no_painel(trabalho):
 @permission_classes([AdministradorOuColaborador])
 def painel(request):
     """Painel do laboratório: totais (disponíveis, em curso, em espera e
-    etapas concluídas hoje) e os trabalhos ativos com a etapa a mostrar."""
+    etapas concluídas hoje) e os trabalhos ativos com a etapa a mostrar.
+    Com ?meus=1 só vêm os trabalhos em que quem pede tem uma etapa assumida
+    (em curso ou em espera); quando a conclui, o trabalho deixa de aparecer.
+    Os totais são sempre os do laboratório todo."""
+    so_meus = request.query_params.get('meus') in ('1', 'true')
     inicio_do_dia = timezone.localtime().replace(hour=0, minute=0, second=0, microsecond=0)
     trabalhos, concluidas_hoje = painel_trabalhos(inicio_do_dia)
 
@@ -80,6 +84,11 @@ def painel(request):
             totais['disponiveis'] += 1
         elif situacao in ('em_curso', 'em_espera'):
             totais[situacao] += 1
+        if so_meus and not (
+            situacao in ('em_curso', 'em_espera')
+            and any(e.get('id_responsavel') == request.user.id for e in etapas_da_situacao)
+        ):
+            continue
         resultado.append({
             'id': trabalho['id'],
             'id_encomenda': trabalho['id_encomenda'],

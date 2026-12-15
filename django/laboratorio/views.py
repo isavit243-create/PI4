@@ -696,11 +696,31 @@ def encomendas_admin(request):
 
     pesquisa = request.GET.get('pesquisa', '').strip()
     estado_atual = request.GET.get('estado', '').strip()
+    separador = 'trabalhos' if request.GET.get('separador') == 'trabalhos' else 'encomendas'
+
+    # MEUS TRABALHOS: os trabalhos em que o admin tem uma etapa assumida (em
+    # curso ou em espera). Quando conclui a etapa, a API deixa de os devolver.
+    try:
+        meus = api('GET', '/trabalhos/painel/', request, params={'meus': '1'})
+        meus_trabalhos = [_cartao_trabalho_painel(t) for t in meus.get('trabalhos', [])]
+    except ApiError as erro:
+        if erro.status == 401:
+            return _sessao_invalida(request)
+        if separador == 'trabalhos':
+            messages.error(request, erro.detalhe)
+        meus_trabalhos = []
+    meus_trabalhos.sort(key=lambda t: t['ordem_prazo'])      # o prazo mais próximo primeiro
+    total_meus_trabalhos = len(meus_trabalhos)
+
+    if separador == 'trabalhos':
+        termo = pesquisa.casefold()
+        if termo:
+            meus_trabalhos = [t for t in meus_trabalhos if termo in t['pesquisa']]
 
     params = {}
-    if pesquisa:
+    if pesquisa and separador == 'encomendas':
         params['pesquisa'] = pesquisa
-    if estado_atual in ('producao', 'entrega'):
+    if estado_atual in ('producao', 'entrega') and separador == 'encomendas':
         params['estado'] = estado_atual
     else:
         estado_atual = ''
@@ -747,6 +767,9 @@ def encomendas_admin(request):
             'estado_atual': estado_atual,
             'clientes_ativos': clientes_ativos,
             'servicos_ativos': servicos_ativos,
+            'separador': separador,
+            'meus_trabalhos': meus_trabalhos,
+            'total_meus_trabalhos': total_meus_trabalhos,
         }
     )
 
