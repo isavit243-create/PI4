@@ -1,0 +1,67 @@
+{% load static %}
+
+<nav class="navbar navbar-expand-lg navbar-dark site-nav fixed-top">
+
+    <div class="container-xl nav-inner">
+
+        <!-- LOGÓTIPO -->
+        <a class="navbar-brand" href="#topo">
+            <img
+                src="{% static 'laboratorio/img/logo-horizontal.png' %}"
+                alt="Laboratório Catarina Domingos"
+                class="brand-logo"
+            >
+        </a>
+
+        <!-- BOTÃO MOBILE -->
+        <button
+            class="navbar-toggler"
+            type="button"
+            data-bs-toggle="collapse"
+            data-bs-target="#menuPrincipal"
+            aria-controls="menuPrincipal"
+            aria-expanded="false"
+            aria-label="Abrir menu"
+        >
+            <span class="hamburger-icon">
+                <span></span>
+                <span></span>
+                <span></span>
+            </span>
+        </button>
+
+        <!-- MENU -->
+        <div class="collapse navbar-collapse" id="menuPrincipal">
+
+            <ul class="navbar-nav nav-links gap-lg-4">
+
+                <li class="nav-item">
+                    <a class="nav-link" href="#laboratorio">
+                        Laboratório
+                    </a>
+                </li>
+
+                <li class="nav-item">
+                    <a class="nav-link" href="#servicos">
+                        Serviços
+                    </a>
+                </li>
+
+                <li class="nav-item">
+                    <a class="nav-link" href="#contactos">
+                        Contactos
+                    </a>
+                </li>
+
+            </ul>
+
+            <!-- BOTÃO ENTRAR -->
+            <a class="btn btn-outline-gold nav-button" href="{% url 'entrar' %}">
+                Entrar
+            </a>
+
+        </div>
+
+    </div>
+
+</nav>
