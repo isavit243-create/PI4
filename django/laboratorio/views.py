@@ -210,11 +210,35 @@ def dashboard_admin(request):
     """Painel do administrador: totais, os trabalhos por atribuir (ninguém
     tem etapas deles assumidas; cada um leva ao trabalho detalhe e deixa
     assumir ou encaminhar a etapa) e os pedidos que aguardam decisão."""
+    contexto = _painel_trabalhos(request)
+    if contexto is None:
+        return _sessao_invalida(request)
+
+    colaboradores = []
+    if contexto['trabalhos']:
+        try:
+            colaboradores = api('GET', '/colaboradores/ativos/', request).get('colaboradores', [])
+        except ApiError:
+            colaboradores = []
+
+    pedidos, total_pedidos = _pedidos_pendentes(request)
+    contexto.update({
+        'colaboradores': colaboradores,
+        'pedidos': pedidos,
+        'total_pedidos': total_pedidos,
+    })
+    return render(request, 'laboratorio/dashboard/admin/dashboard_admin.html', contexto)
+
+
+def _painel_trabalhos(request):
+    """Totais e trabalhos disponíveis (com filtros e paginação) do painel,
+    iguais para o administrador e o colaborador. None se a sessão já não
+    for válida."""
     try:
         painel = api('GET', '/trabalhos/painel/', request)
     except ApiError as erro:
         if erro.status == 401:
-            return _sessao_invalida(request)
+            return None
         messages.error(request, erro.detalhe)
         painel = {'totais': {}, 'trabalhos': []}
 
@@ -252,47 +276,31 @@ def dashboard_admin(request):
         parametros['page'] = numero
         return '?' + parametros.urlencode()
 
-    colaboradores = []
-    if pagina.object_list:
-        try:
-            colaboradores = api('GET', '/colaboradores/ativos/', request).get('colaboradores', [])
-        except ApiError:
-            colaboradores = []
-
-    pedidos, total_pedidos = _pedidos_pendentes(request)
-
     totais = painel.get('totais', {})
-    return render(
-        request,
-        'laboratorio/dashboard/admin/dashboard_admin.html',
-        {
-            'totais': [
-                {'chave': 'disponivel', 'rotulo': 'Disponíveis', 'valor': totais.get('disponiveis', 0)},
-                {'chave': 'em_curso', 'rotulo': 'Em curso', 'valor': totais.get('em_curso', 0)},
-                {'chave': 'em_espera', 'rotulo': 'Em espera', 'valor': totais.get('em_espera', 0)},
-                {'chave': 'concluidas', 'rotulo': 'Concluídas hoje', 'valor': totais.get('concluidas_hoje', 0)},
-            ],
-            'trabalhos': pagina.object_list,
-            'tipos': tipos,
-            'prioridades': PRIORIDADES_PAINEL,
-            'estados': estados,
-            'filtros': filtros,
-            'colaboradores': colaboradores,
-            'pedidos': pedidos,
-            'total_pedidos': total_pedidos,
-            'paginacao': {
-                'total': paginator.count,
-                'de': pagina.start_index(),
-                'ate': pagina.end_index(),
-                'paginas': [
-                    {'numero': n, 'url': url_pagina(n), 'atual': n == pagina.number}
-                    for n in paginator.page_range
-                ] if paginator.num_pages > 1 else [],
-                'anterior_url': url_pagina(pagina.previous_page_number()) if pagina.has_previous() else None,
-                'seguinte_url': url_pagina(pagina.next_page_number()) if pagina.has_next() else None,
-            },
-        }
-    )
+    return {
+        'totais': [
+            {'chave': 'disponivel', 'rotulo': 'Disponíveis', 'valor': totais.get('disponiveis', 0)},
+            {'chave': 'em_curso', 'rotulo': 'Em curso', 'valor': totais.get('em_curso', 0)},
+            {'chave': 'em_espera', 'rotulo': 'Em espera', 'valor': totais.get('em_espera', 0)},
+            {'chave': 'concluidas', 'rotulo': 'Concluídas hoje', 'valor': totais.get('concluidas_hoje', 0)},
+        ],
+        'trabalhos': pagina.object_list,
+        'tipos': tipos,
+        'prioridades': PRIORIDADES_PAINEL,
+        'estados': estados,
+        'filtros': filtros,
+        'paginacao': {
+            'total': paginator.count,
+            'de': pagina.start_index(),
+            'ate': pagina.end_index(),
+            'paginas': [
+                {'numero': n, 'url': url_pagina(n), 'atual': n == pagina.number}
+                for n in paginator.page_range
+            ] if paginator.num_pages > 1 else [],
+            'anterior_url': url_pagina(pagina.previous_page_number()) if pagina.has_previous() else None,
+            'seguinte_url': url_pagina(pagina.next_page_number()) if pagina.has_next() else None,
+        },
+    }
 
 
 TRABALHOS_POR_PAGINA_PAINEL = 5
@@ -424,104 +432,15 @@ def _pedidos_pendentes(request, limite=6):
 
 @requer_tipo(2)
 def dashboard_colaborador(request):
-    template = 'laboratorio/dashboard/colaborador/dashboard_colaborador.html'
-
-    try:
-        trabalhos = api('GET', '/trabalhos/', request)
-    except ApiError as erro:
-        messages.error(request, erro.detalhe)
-        return render(
-            request,
-            template,
-            {'erro_trabalhos': erro.detalhe},
-            status=502
-        )
-
-    if not isinstance(trabalhos, list):
-        detalhe = 'A resposta da API de trabalhos não tem um formato válido.'
-        messages.error(request, detalhe)
-        return render(
-            request,
-            template,
-            {'erro_trabalhos': detalhe},
-            status=502
-        )
-
-    tipos_trabalho = sorted({
-        str(trabalho['id_tipo_trabalho'])
-        for trabalho in trabalhos
-        if trabalho.get('id_tipo_trabalho') is not None
-    })
-    estados_trabalho = sorted({
-        str(trabalho['id_estado'])
-        for trabalho in trabalhos
-        if trabalho.get('id_estado') is not None
-    })
-
-    tipo = request.GET.get('tipo', '').strip()
-    estado = request.GET.get('estado', '').strip()
-    pesquisa = request.GET.get('q', '').strip().casefold()
-
-    trabalhos_filtrados = []
-    for trabalho in trabalhos:
-        if tipo and str(trabalho.get('id_tipo_trabalho', '')) != tipo:
-            continue
-        if estado and str(trabalho.get('id_estado', '')) != estado:
-            continue
-
-        texto_trabalho = ' '.join(
-            str(trabalho.get(campo) or '')
-            for campo in (
-                'id', 'material_da_clinica', 'material_desc',
-                'material_qtd', 'material_obs', 'cor', 'dentes',
-                'id_encomenda', 'id_tipo_trabalho', 'id_estado'
-            )
-        ).casefold()
-        if pesquisa and pesquisa not in texto_trabalho:
-            continue
-
-        trabalhos_filtrados.append(trabalho)
-
-    paginator = Paginator(trabalhos_filtrados, 3)
-    pagina_trabalhos = paginator.get_page(request.GET.get('page'))
-
-    def url_pagina(numero):
-        parametros = request.GET.copy()
-        parametros['page'] = numero
-        return '?' + parametros.urlencode()
-
-    paginas = [
-        {
-            'numero': numero,
-            'url': url_pagina(numero),
-            'atual': numero == pagina_trabalhos.number,
-        }
-        for numero in paginator.page_range
-    ]
-
+    """Painel do colaborador: igual ao do administrador (totais e trabalhos
+    disponíveis, com "Assumir etapa"), mas sem os pedidos e sem encaminhar
+    etapas para outros. Os trabalhos que assume passam para "Meus trabalhos"
+    na página de encomendas."""
+    contexto = _painel_trabalhos(request)
+    if contexto is None:
+        return _sessao_invalida(request)
     return render(
-        request,
-        template,
-        {
-            'trabalhos_recentes': pagina_trabalhos.object_list,
-            'tipos_trabalho': tipos_trabalho,
-            'estados_trabalho': estados_trabalho,
-            'paginacao': {
-                'total': paginator.count,
-                'mostrados': pagina_trabalhos.end_index(),
-                'paginas': paginas,
-                'anterior_url': (
-                    url_pagina(pagina_trabalhos.previous_page_number())
-                    if pagina_trabalhos.has_previous()
-                    else None
-                ),
-                'seguinte_url': (
-                    url_pagina(pagina_trabalhos.next_page_number())
-                    if pagina_trabalhos.has_next()
-                    else None
-                ),
-            },
-        }
+        request, 'laboratorio/dashboard/colaborador/dashboard_colaborador.html', contexto
     )
 
 
@@ -1520,9 +1439,9 @@ def trabalho_detalhe(request, id):
             if erro.status == 401:
                 return _sessao_invalida(request)
             messages.error(request, erro.detalhe)
-        # Assumir a partir do painel do administrador: volta ao painel.
-        if request.POST.get('voltar') == 'painel' and tipo == 1:
-            return redirect('dashboard_admin')
+        # Assumir a partir do painel (administrador ou colaborador): volta ao painel.
+        if request.POST.get('voltar') == 'painel' and tipo in (1, 2):
+            return redirect(DASHBOARD_POR_TIPO[tipo])
         return redirect(f"{reverse('trabalho_detalhe', args=[id])}?separador={separador}")
 
     try:

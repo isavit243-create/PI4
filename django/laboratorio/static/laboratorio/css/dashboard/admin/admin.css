@@ -60,6 +60,11 @@
     align-items: start;
 }
 
+/* Painel do colaborador: sem a coluna dos pedidos, a lista ocupa a largura toda */
+.adm-grelha.sem-pedidos {
+    grid-template-columns: minmax(0, 1fr);
+}
+
 .adm-titulo {
     margin: 0 0 20px;
     font-family: 'Playfair Display', Georgia, serif;

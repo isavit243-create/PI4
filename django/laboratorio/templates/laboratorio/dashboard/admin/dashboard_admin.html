@@ -5,7 +5,7 @@
 
 {% block extra_css %}
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="{% static 'laboratorio/css/dashboard/admin/admin.css' %}?v=3">
+<link rel="stylesheet" href="{% static 'laboratorio/css/dashboard/admin/admin.css' %}?v=4">
 {% endblock %}
 
 {% block content %}
@@ -34,7 +34,7 @@
         {% endfor %}
     </section>
 
-    <div class="adm-grelha">
+    <div class="adm-grelha {% block classe_grelha %}{% endblock %}">
 
         <!-- Trabalhos -->
         <section class="adm-trabalhos" aria-labelledby="tituloTrabalhos">
@@ -155,6 +155,7 @@
             {% endif %}
         </section>
 
+        {% block pedidos %}
         <!-- Pedidos que aguardam decisão -->
         <aside class="adm-pedidos" aria-labelledby="tituloPedidos">
             <header class="adm-pedidos-topo">
@@ -178,6 +179,7 @@
             {% endfor %}
             <a href="{% url 'pedidos_admin' %}" class="adm-pedidos-todos">VER TODOS OS PEDIDOS <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
         </aside>
+        {% endblock %}
     </div>
 </div>
 
@@ -196,6 +198,7 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
             </div>
             <div class="modal-body">
+                {% block destino %}
                 <fieldset class="adm-campo">
                     <legend class="adm-campo-titulo">QUEM FICA COM A ETAPA</legend>
                     <div class="adm-opcoes">
@@ -220,6 +223,7 @@
                         {% endfor %}
                     </select>
                 </label>
+                {% endblock %}
 
                 <label class="adm-campo">
                     <span class="adm-campo-titulo">ETAPA</span>
@@ -239,5 +243,5 @@
 {% endblock %}
 
 {% block extra_js %}
-<script src="{% static 'laboratorio/js/dashboard/admin/dashboard_admin.js' %}?v=1"></script>
+<script src="{% static 'laboratorio/js/dashboard/admin/dashboard_admin.js' %}?v=2"></script>
 {% endblock %}
