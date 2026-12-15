@@ -652,6 +652,25 @@ def _enviar_anexos(request, id_encomenda):
 
 @requer_tipo(1)
 def encomendas_admin(request):
+    return _pagina_encomendas(request, 'encomendas_admin')
+
+
+@requer_tipo(2)
+def encomendas_colaborador(request):
+    """Igual à do administrador (mesmo template e mesma API). A diferença está
+    na API: a encomenda criada por um colaborador fica pendente até um
+    administrador a autorizar (página Pedidos), e os administradores são
+    notificados."""
+    return _pagina_encomendas(
+        request, 'encomendas_colaborador',
+        'laboratorio/dashboard/colaborador/encomendas.html'
+    )
+
+
+def _pagina_encomendas(request, nome_url,
+                       template='laboratorio/dashboard/admin/encomendas.html'):
+    """Página de encomendas (separadores ENCOMENDAS e MEUS TRABALHOS e o modal
+    Criar encomenda), partilhada pelo administrador e pelo colaborador."""
 
     # CRIAR ENCOMENDA (botão CONFIRMAR do modal), com os anexos de cada trabalho.
     if request.method == 'POST' and request.POST.get('acao') == 'criar':
@@ -671,7 +690,10 @@ def encomendas_admin(request):
                     + (f' (prazo: {prazo}).' if prazo else '.')
                 )
             else:
-                messages.success(request, f'Encomenda{referencia} criada. Aguarda aprovação.')
+                messages.success(
+                    request,
+                    f'Encomenda{referencia} criada. Aguarda a autorização do administrador.'
+                )
 
             # A encomenda já ficou gravada: um anexo que falhe só dá aviso.
             if id_encomenda.isdigit():
@@ -692,7 +714,7 @@ def encomendas_admin(request):
             if erro.status == 401:
                 return _sessao_invalida(request)
             messages.error(request, erro.detalhe)
-        return redirect('encomendas_admin')
+        return redirect(nome_url)
 
     pesquisa = request.GET.get('pesquisa', '').strip()
     estado_atual = request.GET.get('estado', '').strip()
@@ -758,8 +780,9 @@ def encomendas_admin(request):
 
     return render(
         request,
-        'laboratorio/dashboard/admin/encomendas.html',
+        template,
         {
+            'url_pagina': reverse(nome_url),
             'encomendas': encomendas,
             'total_encomendas': dados['total'],
             'estados': dados['estados'],
@@ -1690,14 +1713,6 @@ def _preparar_ficheiros(ficheiros, url_descarregar, url_ver=None):
                 'webp': 'Fotografia',
             }.get(extensao, 'Ficheiro')
     return ficheiros
-
-
-@requer_tipo(2)
-def encomendas_colaborador(request):
-    return render(
-        request,
-        'laboratorio/dashboard/colaborador/encomendas.html'
-    )
 
 
 # ==============================================================

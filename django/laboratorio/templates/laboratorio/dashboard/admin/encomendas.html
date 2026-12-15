@@ -17,12 +17,12 @@
     <div class="enc-topbar">
 
         <nav class="enc-tabs">
-            <a href="{% url 'encomendas_admin' %}"
+            <a href="{{ url_pagina }}"
                class="enc-tab {% if separador != 'trabalhos' %}active{% endif %}"
                {% if separador != 'trabalhos' %}aria-current="page"{% endif %}>
                 ENCOMENDAS ({{ total_encomendas|default:"0" }})
             </a>
-            <a href="{% url 'encomendas_admin' %}?separador=trabalhos"
+            <a href="{{ url_pagina }}?separador=trabalhos"
                class="enc-tab {% if separador == 'trabalhos' %}active{% endif %}"
                {% if separador == 'trabalhos' %}aria-current="page"{% endif %}>
                 MEUS TRABALHOS ({{ total_meus_trabalhos|default:"0" }})
@@ -41,7 +41,7 @@
 
     <!-- Pesquisa e filtro por estado -->
     <form method="GET"
-          action="{% url 'encomendas_admin' %}"
+          action="{{ url_pagina }}"
           class="enc-filtros">
 
         {% if separador == 'trabalhos' %}
@@ -231,7 +231,7 @@
         <form class="modal-content enc-modal"
               id="formCriarEncomenda"
               method="POST"
-              action="{% url 'encomendas_admin' %}"
+              action="{{ url_pagina }}"
               enctype="multipart/form-data"
               novalidate>
 
